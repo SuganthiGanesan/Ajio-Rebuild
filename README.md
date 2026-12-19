@@ -67,39 +67,39 @@ flowchart TB
 
 ---
 
-## Key Features
+## Features Implemented (Stages 1–13)
 
-### 1. Storefront, Discovery & Product Details
-- **Responsive Header & Mega Menus**: 5 departments (**Men**, **Women**, **Kids**, **Beauty**, **Home & Kitchen**) with desktop hover mega-menus and mobile accordion drawer.
-- **55-Product Catalogue**: Structured products across apparel, footwear, accessories, beauty, and home & kitchen with multi-facet filters (category, gender, brand, price bucket, size, colour), sorting (`Popularity`, `Price Low-High`, `Price High-Low`, `Newest`, `Rating`), and search.
-- **Product Detail Page (`/product/:slug`)**: Multi-image gallery, colour/size selection with per-size stock checks, quantity stepper, promo discount calculation, and pincode availability checker.
+### 1. Storefront Homepage & Responsive Navigation
+- **Responsive Header & Mega Menus**: 5 departments (**Men**, **Women**, **Kids**, **Beauty**, **Home & Kitchen**) with desktop hover mega-menus, top utility strip (`Sign In` / user greeting + `Customer Care` + `Visit LUXE`), live cart/wishlist count badges, and a collapsible mobile navigation drawer.
+- **Editorial Storefront Sections**: Promotional hero banner carousel with autoplay, prev/next controls & pagination indicators, Shop-by-Category tiles, Trending Brands grid, Featured Seasonal Collections, Promotional Offer carousel, Trending Products carousel, Wardrobe Inspiration + interactive FAQ accordion, and Newsletter banner.
 
-### 2. Guest + Authenticated Cart & Wishlist Synchronization
-- **Guests**: Cart items (keyed cleanly by `productId + size + color`), wishlist IDs, and coupons (`NEW30`, `AJIO10`) persist in `localStorage`.
-- **Authenticated Users**: [useAuthSync.js](file:///d:/Testing%20web/src/hooks/useAuthSync.js) restores Supabase sessions cleanly across refreshes, ensures user profile creation, merges guest `localStorage` items into PostgreSQL (`cart_items` & `wishlist_items`) without duplicating variants, clears guest storage after sync, and resets memory state upon sign-out.
+### 2. Product Catalogue, Search, Filters & Product Detail Pages
+- **55-Product Modular Catalogue**: Covers Men (12), Women (15), Kids (10), Beauty (8), and Home & Kitchen (10) in [products.js](file:///d:/Testing%20web/src/data/products.js).
+- **Multi-Facet Filtering & Sorting**: Filter together by Category, Gender, Brand, Price Bucket, Size, Colour, and text search (`q`), plus sort by `Popularity`, `Price: Low to High`, `Price: High to Low`, `Newest`, and `Customer Rating`.
+- **Product Detail Page (`/product/:slug`)**: Multi-image gallery switcher, colour swatch picker, size selector with per-size stock counts and out-of-stock guards, quantity stepper, promo discount breakdown (`% OFF`), delivery pincode checker, Add to Bag, Save to Wishlist, and related products carousel.
 
-### 3. Authentication & Profile Management
-- Complete email/password auth flows powered by Supabase Auth:
-  - `/auth/login`, `/auth/register`, `/auth/forgot-password`, `/auth/reset-password`, `/auth/verify-email`
-- Protected account & commerce routes guarded by [ProtectedRoute.jsx](file:///d:/Testing%20web/src/features/auth/ProtectedRoute.jsx) (`/profile`, `/checkout`, `/orders`, `/orders/:orderId`, `/order-success/:orderId`).
-- Profile dashboard supporting personal info updates and delivery address management (`Home` / `Work` / `Other`, add, edit, delete, default).
+### 3. Persistent Shopping Cart & Wishlist (Guest + Supabase Sync)
+- **Full Shopping Bag (`/cart`, `/cart/bag`)**: Variant-keyed line items (`productId + size + color`), increment/decrement quantities capped by live stock, remove/clear actions, dynamic Bag MRP/discount/delivery fee calculations (`FREE` above ₹999), and coupon support (`NEW30` & `AJIO10`).
+- **Wishlist (`/wishlist`)**: Save/remove products cleanly across ProductCard/PDP/Wishlist page, view saved styles, and one-click **Move to Bag** using valid variant stock checks.
+- **Guest-to-User Merge**: Guests persist in `localStorage`; upon sign-in, [useAuthSync.js](file:///d:/Testing%20web/src/hooks/useAuthSync.js) hydrates sessions safely (StrictMode-resilient), merges guest `localStorage` cart and wishlist items into PostgreSQL (`cart_items` & `wishlist_items`) without duplicating variants, clears guest storage after confirmation, and resets in-memory state on sign-out.
 
-### 4. Transactional Checkout & Order Management
-- **Checkout (`/checkout`)**: Delivery address selection/CRUD, bag item review, shared promo/delivery math (`FREE` shipping ≥ ₹999), Cash on Delivery, and clearly labeled Simulated Online Payment (`simulated_unpaid` — no card/CVV collection).
-- **Atomic PostgreSQL RPCs** ([stage11_checkout_orders.sql](file:///d:/Testing%20web/supabase/migrations/stage11_checkout_orders.sql)):
-  - `place_order_from_cart`: Verifies `auth.uid()`, address ownership, `idempotency_key` deduplication, cart quantities vs `max_stock`, recalculates discounts/coupons/delivery in SQL, creates `orders` + `order_items`, and clears `cart_items` in a single atomic transaction.
-  - `cancel_user_order`: Allows cancelling only owned orders in `Placed` or `Processing` status.
-- **Order Views**: `/order-success/:orderId`, `/orders` (newest-first history), and `/orders/:orderId` (`Placed → Processing → Shipped → Delivered` timeline).
+### 4. Supabase Authentication, RLS Security & User Profile
+- **Auth Workflows**: Email/password Sign In (`/auth/login`), Create Account (`/auth/register`), Forgot Password (`/auth/forgot-password`), Password Reset (`/auth/reset-password`), and Email Verification (`/auth/verify-email`).
+- **Protected Routes & PostgreSQL RLS**: [ProtectedRoute.jsx](file:///d:/Testing%20web/src/features/auth/ProtectedRoute.jsx) restricts `/profile`, `/checkout`, `/orders`, `/orders/:orderId`, and `/order-success/:orderId` to authenticated sessions with owner-only `auth.uid()` RLS policies across all 6 tables.
+- **User Profile (`/profile`)**: Account overview sidebar linking to Personal Information, My Addresses (CRUD with `Home`/`Work`/`Other` tags & default toggle), My Orders, Wishlist, Account Settings, and Logout.
 
-### 5. Catalogue-Grounded Style Assistant
-- Floating chat widget (`Style AI`) powered by deterministic NLU preference extraction ([assistantUtils.js](file:///d:/Testing%20web/src/features/fashion-assistant/assistantUtils.js)) and [recommendationEngine.js](file:///d:/Testing%20web/src/features/fashion-assistant/recommendationEngine.js).
-- Understands gender, occasion, style, budget ceilings, colours, and multi-turn refinements (`"Casual outfit under ₹2000"` → `"Only black colour"`).
-- Suggests compatible outfit combinations respecting `top`, `bottom`, `dress`, and `complete_set` rules with one-click **Add to Bag**, **Wishlist**, **View Product**, and **Add Complete Outfit to Bag**.
+### 5. Transactional Checkout & Order Management
+- **Multi-Section Checkout (`/checkout`)**: Saved delivery address selector & inline Add/Edit/Delete/Default form, order item review, shared promo/pricing summary, **Cash on Delivery**, and clearly labeled **Simulated Online Payment** (`simulated_unpaid` — zero card/CVV collection), with double-submit lock & `idempotency_key` deduplication.
+- **Atomic PostgreSQL RPCs** ([stage11_checkout_orders.sql](file:///d:/Testing%20web/supabase/migrations/stage11_checkout_orders.sql)): `place_order_from_cart` verifies `auth.uid()`, address ownership, and `cart_items` stock, recalculates discounts/coupons/delivery in SQL, creates `orders` + `order_items`, and clears `cart_items` in a single atomic transaction; `cancel_user_order` restricts cancellations strictly to owned orders in `Placed` or `Processing` state.
+- **Order Pages**: Order Confirmation (`/order-success/:orderId`), My Orders newest-first list (`/orders`), and Order Details (`/orders/:orderId`) with stored `Placed → Processing → Shipped → Delivered` timeline.
 
-### 6. CLIP Image-Based Product Search (`/image-search`)
-- **Two-Stage Architecture**:
-  - **Stage A (Category Scoping)**: Explicit category selection (`Footwear`, `Tops`, `Bottoms`, `Dresses`, `Complete Sets`, `Accessories`, `Beauty`, `Home & Kitchen`, or `All Categories`) prevents colour-only cross-category false matches.
-  - **Stage B (CLIP Cosine Similarity)**: Extracts 512-dimensional normalized embeddings from uploaded JPG/JPEG/PNG/WEBP files (≤ 5 MB) inside [clipWorker.js](file:///d:/Testing%20web/src/features/image-search/clipWorker.js) using `Xenova/clip-vit-base-patch32` (`q8`), comparing cosine similarity against pre-cached embeddings ([catalogClipEmbeddings.json](file:///d:/Testing%20web/src/data/catalogClipEmbeddings.json)) of actual product photos.
+### 6. Catalogue-Grounded Style Assistant
+- **Floating Style Assistant (`Style AI`)**: Accessible across storefront routes with minimize, close, reset, prompt chips, empty-input validation, and active preference pills.
+- **Natural-Language Matching & Outfit Composer**: Extracts gender, occasion, style, max budget, colours, and follow-up refinements via [assistantUtils.js](file:///d:/Testing%20web/src/features/fashion-assistant/assistantUtils.js) & [recommendationEngine.js](file:///d:/Testing%20web/src/features/fashion-assistant/recommendationEngine.js), assembling compatible `top + bottom + footwear` or single-anchor `dress` / `complete_set` combinations with one-click **Add Complete Outfit to Bag**, individual **Add to Bag**, **Wishlist**, and **View Product**.
+
+### 7. CLIP Image-Based Visual Search (`/image-search`)
+- **Upload & Validation UI**: Header camera button opens drag-and-drop / file-picker modal supporting JPG, JPEG, PNG, and WEBP (up to `5 MB`) with preview, replace, and remove controls.
+- **Two-Stage CLIP Visual Matching**: Stage A scopes by selected category (`Footwear`, `Tops`, `Bottoms`, `Dresses`, `Complete Sets`, `Accessories`, `Beauty`, `Home & Kitchen`, or `All Categories`) to prevent unrelated cross-category matches; Stage B runs `Xenova/clip-vit-base-patch32` (`q8`) off-thread in [clipWorker.js](file:///d:/Testing%20web/src/features/image-search/clipWorker.js) to compute 512-dim normalized cosine similarity against cached product photo vectors ([catalogClipEmbeddings.json](file:///d:/Testing%20web/src/data/catalogClipEmbeddings.json)), integrated with storefront filters and sorting.
 
 ---
 
